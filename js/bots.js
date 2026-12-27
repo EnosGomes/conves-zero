@@ -39,7 +39,7 @@ export function pensa(e, J, dt) {
     const g = GOSTA[W.tipo], x = (q.x - e.x) / (d || 1), z = (q.z - e.z) / (d || 1), av = d > g * 1.35 ? 1 : d < g * .55 ? -.7 : 0; if (av > 0) quer = q; else { let mx = x * av - z * b.lado * .8, mz = z * av + x * b.lado * .8; if (!J.m.plano(e.x + mx * .9, e.z + mz * .9, e.y) && e.chao) { b.lado = -b.lado; mx = mz = 0; } i.mx = mx; i.mz = mz; }
     if (n.erro < 1.5 && b.viu > .2 && r() < dt * .5) i.pulo = true;
   } else {
-    b.raj = 0; if (e.slot === 1) i.troca = !e.ant.troca; else if (e.pente[0] < W.pente * .5) i.recarga = !e.ant.recarga;
+    b.raj = 0; if (e.slot === 1 && e.pente[0] + e.reserva[0] > 0) i.troca = !e.ant.troca; else if (e.pente[0] < W.pente * .5) i.recarga = !e.ant.recarga;
     if (e.premios.length && r() < dt) i.premio = true;
     if (b.ouviu && J.t - b.ouviu.t < 5) quer = b.ouviu; else { if (!b.vai || hypot(b.vai.x - e.x, b.vai.z - e.z) < 1.6 || b.cansou < J.t) { let m = null, mn = -1e9; for (let k = 0; k < 4; k++) { const [x, a, z] = LUGARES[r() * LUGARES.length | 0], l = { x, y: a * ANDAR, z }; let no = r() * 14 - hypot(x - e.x, z - e.z) * .25; for (const u of J.gente) if (u !== e && u.eq === e.eq && u.ia?.vai && hypot(u.ia.vai.x - x, u.ia.vai.z - z) < 6) no -= 8; if (J.radar[e.eq]) for (const u of J.gente) if (J.rivais(u, e) && !(u.morto > 0)) no += 10 / (1 + hypot(u.x - x, u.z - z)); if (no > mn) { mn = no; m = l; } } b.vai = m; b.cansou = J.t + 12 + r() * 6; } quer = b.vai; }
   }

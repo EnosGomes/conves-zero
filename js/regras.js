@@ -6,18 +6,19 @@ const { sin, cos, hypot, atan2, min, max, abs, PI, exp } = Math;
 /* ================= AJUSTES FÁCEIS =================
    dano por acerto (vida 100), cad: segundos entre tiros, pente, recarga em segundos,
    erro: abertura do tiro sem mirar / mirando, coice: quanto a mira sobe, perto/longe: metros em que o dano começa a cair e chega no mínimo,
+   um: recarrega um cartucho por vez, sai: depois do tiro a arma sai da mira,
    zoom: campo de visão mirando, sobe: tempo para levar a arma ao olho, anda: velocidade */
 export const ARMAS = {
   faisca: { nome: 'Faísca', tipo: 'Rifle', txt: 'Rajada firme. Boa em qualquer distância.', auto: true, dano: 27, minimo: 19, cad: .105, pente: 30, recarga: 2, erro: .042, mira: .005, coice: .0105, perto: 16, longe: 32, zoom: 46, sobe: .2, anda: .95, cabeca: 1.4 },
-  vespa: { nome: 'Vespa', tipo: 'Submetralhadora', txt: 'Rapidinha e leve. Rainha dos corredores.', auto: true, dano: 21, minimo: 12, cad: .068, pente: 32, recarga: 1.7, erro: .036, mira: .014, coice: .0085, perto: 8, longe: 18, zoom: 54, sobe: .14, anda: 1.06, cabeca: 1.3 },
-  trovao: { nome: 'Trovão', tipo: 'Escopeta', txt: 'De perto, um estouro resolve.', dano: 17, minimo: 3, cad: .78, pente: 6, recarga: 2.5, balas: 8, erro: .068, mira: .05, coice: .045, perto: 4.5, longe: 12, zoom: 58, sobe: .18, anda: 1, cabeca: 1.1 },
-  farol: { nome: 'Farol', tipo: 'Precisão', txt: 'Luneta e um tiro forte. Sem mirar, erra muito.', dano: 96, minimo: 90, cad: 1.2, pente: 5, recarga: 2.7, erro: .11, mira: 0, coice: .06, perto: 60, longe: 90, zoom: 19, sobe: .32, anda: .9, cabeca: 2, luneta: true },
+  vespa: { nome: 'Vespa', tipo: 'Submetralhadora', txt: 'Rapidinha e leve. Rainha dos corredores.', auto: true, dano: 21, minimo: 12, cad: .068, pente: 32, recarga: 1.7, erro: .032, mira: .009, coice: .0068, perto: 8, longe: 18, zoom: 54, sobe: .14, anda: 1.06, cabeca: 1.3 },
+  trovao: { nome: 'Trovão', tipo: 'Escopeta', txt: 'De perto, um estouro resolve.', dano: 17, minimo: 3, cad: .82, pente: 6, recarga: .55, um: true, balas: 8, erro: .068, mira: .05, coice: .045, perto: 4.5, longe: 12, zoom: 58, sobe: .18, anda: 1, cabeca: 1.1 },
+  farol: { nome: 'Farol', tipo: 'Precisão', txt: 'Luneta e um tiro forte. Sem mirar, erra muito.', dano: 96, minimo: 90, cad: 1.2, pente: 5, recarga: 2.7, erro: .11, mira: 0, coice: .012, sai: true, perto: 60, longe: 90, zoom: 19, sobe: .32, anda: .9, cabeca: 2, luneta: true },
   pipoca: { nome: 'Pipoca', tipo: 'Pistola', txt: 'Reserva de todo mundo.', dano: 31, minimo: 18, cad: .15, pente: 12, recarga: 1.25, erro: .026, mira: .006, coice: .015, perto: 9, longe: 20, zoom: 56, sobe: .12, anda: 1.08, cabeca: 1.5 }
 };
 export const PRINCIPAIS = ['faisca', 'vespa', 'trovao', 'farol'];
 export const PREMIOS = { gaivota: { nome: 'Gaivota espiã', em: 3, txt: 'Mostra os rivais no mapa por 15 segundos.' }, torreta: { nome: 'Torreta', em: 5, txt: 'Fica no chão e atira sozinha.' }, rojao: { nome: 'Chuva de rojão', em: 7, txt: 'Rojões caem em quem estiver no aberto.' } };
 export const MODOS = { equipes: { nome: 'Equipes', alvo: 60, txt: 'Maré contra Brasa, 4 contra 4. Quem chegar a 60 vence.' }, cada: { nome: 'Cada um por si', alvo: 20, txt: '8 no navio e ninguém é amigo. Quem chegar a 20 vence.' } };
-export const VIDA = 100, VOLTA = 3, GRANADA = { pavio: 2.2, r: 5, dano: 125, tem: 2 }, OLHO = 1.42, OLHO_BAIXO = .92, G = 17;
+export const VIDA = 100, VOLTA = 3, VOLTA_GENTE = 4.3 /* cabe o replay; dá para pular */, PENTES = 5 /* pentes de reserva */, GRANADA = { pavio: 2.2, r: 5, dano: 125, tem: 2 }, OLHO = 1.42, OLHO_BAIXO = .92, G = 17;
 const ANDA = 4.9, CORRE = 7.1, PULO = 6.5, ESCORREGA = 9.4;
 export const giro = (a, b) => atan2(sin(b - a), cos(b - a));
 export const sorteio = (s = 1) => () => { s = s + 0x6D2B79F5 | 0; let a = Math.imul(s ^ s >>> 15, 1 | s); a = a + Math.imul(a ^ a >>> 7, 61 | a) ^ a; return ((a ^ a >>> 14) >>> 0) / 4294967296; };
@@ -33,7 +34,7 @@ export class Partida {
   nasce(e) {
     /* volta longe dos rivais e fora da vista deles */
     let m = null, mn = -1e9; for (const [x, a, z] of NASCE) { const y = a * ANDAR; let n = this.rnd() * 5; for (const o of this.gente) { if (o === e || o.morto > 0) continue; const d = hypot(o.x - x, o.z - z) + abs(o.y - y); if (this.rivais(o, e)) { n -= 160 / (d + 2); if (d < 26 && this.m.ve({ x: o.x, y: o.y + 1.4, z: o.z }, { x, y: y + 1.2, z })) n -= 40; } else if (d < 14) n += 5; if (d < 1.2) n -= 200; } if (n > mn) { mn = n; m = [x, y, z]; } }
-    Object.assign(e, { x: m[0], y: m[1], z: m[2], vx: 0, vy: 0, vz: 0, r: atan2(-m[0], -m[2] * .4), p: 0, hp: VIDA, chao: true, morto: 0, mira: 0, desl: 0, baixo: false, altura: OLHO, cd: .25, rec: 0, trocando: 0, golpe: 0, coiceP: 0, dor: 9, inv: 1.4, granadas: GRANADA.tem, slot: 0, armas: [e.arma, 'pipoca'], pente: [ARMAS[e.arma].pente, ARMAS.pipoca.pente], feriu: new Map(), zoa: 0, raiva: 0, raivaDe: null, noAr: 0, seq: 0 });
+    Object.assign(e, { x: m[0], y: m[1], z: m[2], vx: 0, vy: 0, vz: 0, r: atan2(-m[0], -m[2] * .4), p: 0, hp: VIDA, chao: true, morto: 0, mira: 0, desl: 0, baixo: false, altura: OLHO, cd: .25, rec: 0, trocando: 0, golpe: 0, coiceP: 0, dor: 9, inv: 1.4, granadas: GRANADA.tem, slot: 0, armas: [e.arma, 'pipoca'], pente: [ARMAS[e.arma].pente, ARMAS.pipoca.pente], reserva: [ARMAS[e.arma].pente * PENTES, ARMAS.pipoca.pente * PENTES], recT: 1, fora: 0, feriu: new Map(), zoa: 0, raiva: 0, raivaDe: null, noAr: 0, seq: 0 });
     if (e.bot) e.ia = novaCabeca(this.rnd); this.ev.nasce?.(e);
   }
   A(e) { return ARMAS[e.armas[e.slot]]; }
@@ -55,8 +56,8 @@ export class Partida {
     /* zoar: parado e sem mais nada na mão */
     if (i.zoa && e.chao && !i.tiro && !i.mira) { if (!e.zoa) this.provoca(e); e.zoa += dt; } else e.zoa = 0;
     /* mirar, correr, agachar, escorregar */
-    const l = hypot(i.mx, i.mz), k = l > 1 ? 1 / l : 1, mx = i.mx * k, mz = i.mz * k, fr = mx * sin(e.r) + mz * cos(e.r), quer = i.mira && !e.rec && !e.trocando && !e.golpe && !e.zoa;
-    e.mira = max(0, min(1, e.mira + (quer ? dt : -dt) / W.sobe)); e.correndo = !!(i.corre && fr > .5 && e.mira < .2 && !i.tiro && !e.baixo && !e.rec);
+    const l = hypot(i.mx, i.mz), k = l > 1 ? 1 / l : 1, mx = i.mx * k, mz = i.mz * k, fr = mx * sin(e.r) + mz * cos(e.r), quer = i.mira && !e.rec && !e.trocando && !e.golpe && !e.zoa && !(e.fora > 0); e.fora -= dt;
+    e.mira = max(0, min(1, e.mira + (quer ? dt : e.fora > 0 ? -dt * 3 : -dt) / W.sobe)); e.correndo = !!(i.corre && fr > .5 && e.mira < .2 && !i.tiro && !e.baixo && !e.rec);
     if (aperta('agacha') && e.chao && hypot(e.vx, e.vz) > 5.6 && e.desl <= -.5) { e.desl = .62; const v = hypot(e.vx, e.vz); e.vx *= ESCORREGA / v; e.vz *= ESCORREGA / v; this.ev.escorrega?.(e); } e.desl -= dt;
     const quieto = e.baixo && M.teto(e.x, e.z, e.y + .9) < e.y + 1.6; e.baixo = !!(i.agacha || e.desl > 0 || quieto); const alvo = e.baixo ? OLHO_BAIXO : OLHO; e.altura += (alvo - e.altura) * min(1, dt * 12);
     let v = (e.correndo ? CORRE : ANDA) * W.anda * (e.baixo ? .52 : 1) * (1 - e.mira * .42) * (e.zoa ? .3 : 1); if (e.bot) v *= e.vel || 1; const liso = molhado(e.x, e.y, e.z);
@@ -73,7 +74,10 @@ export class Partida {
     /* arma */
     e.cd = max(-dt, e.cd - dt); e.golpe = max(0, e.golpe - dt); e.coiceP *= exp(-dt * 7);
     if (e.trocando > 0) { if ((e.trocando -= dt) <= 0) e.trocando = 0; } else if (aperta('troca')) { e.slot = 1 - e.slot; e.trocando = .42; e.rec = 0; e.mira = 0; this.ev.troca?.(e); }
-    if (e.rec > 0) { if ((e.rec -= dt) <= 0) { e.rec = 0; e.pente[e.slot] = W.pente; } } else if (!e.trocando && e.pente[e.slot] < W.pente && (aperta('recarga') || e.pente[e.slot] === 0 && e.cd <= 0)) { e.rec = W.recarga; this.ev.recarga?.(e); }
+    /* recarga: o pente de uma vez, ou um cartucho por vez (e aí o tiro interrompe). Vazia, recarrega sozinha */
+    const s = e.slot, V = e.reserva; if (e.rec > 0 && W.um && e.pente[s] > 0 && aperta('tiro')) e.rec = 0;
+    if (e.rec > 0) { if ((e.rec -= dt) <= 0) { const n = min(W.um ? 1 : W.pente, W.pente - e.pente[s], V[s]); e.rec = 0; e.pente[s] += n; V[s] -= n; if (W.um) { this.ev.cartucho?.(e); if (e.pente[s] < W.pente && V[s] > 0) e.rec = e.recT = W.recarga; else e.cd = max(e.cd, .25); } } }
+    else if (!e.trocando && !e.golpe && e.pente[s] < W.pente && V[s] > 0 && (aperta('recarga') || e.pente[s] === 0 && e.cd <= 0)) { e.rec = e.recT = W.recarga; this.ev.recarga?.(e, W); }
     if (aperta('golpe') && !e.golpe && !e.zoa) { e.golpe = .5; e.rec = 0; this.coronhada(e); }
     if (aperta('granada') && e.granadas > 0 && !e.golpe) { e.granadas--; e.golpe = .35; this.joga(e); }
     if (aperta('premio') && e.premios.length) this.usaPremio(e, e.premios.shift());
@@ -87,7 +91,7 @@ export class Partida {
     e.pente[e.slot]--; e.inv = 0; const o = this.olho(e), er = this.abre(e, W), l = []; e.tirou = this.t;
     for (let n = W.balas || 1; n--;) { const a = this.rnd() * 6.283, q = Math.sqrt(this.rnd()) * er, [dx, dy, dz] = this.direcao(e.r + cos(a) * q, e.p + sin(a) * q); l.push(this.bala(e, o, dx, dy, dz, W)); }
     /* o coice sobe a mira de verdade; o bot segura quase tudo */
-    const c = W.coice * (e.baixo ? .75 : 1) * (e.bot ? .3 : 1); e.p = min(1.45, e.p + c); e.r += (this.rnd() - .5) * c * .8; e.coiceP = min(1, e.coiceP + .45); this.ev.tiro?.(e, l, W);
+    const c = W.coice * (e.baixo ? .75 : 1) * (e.bot ? .3 : 1); e.p = min(1.45, e.p + c); e.r += (this.rnd() - .5) * c * .8; e.coiceP = min(1, e.coiceP + .45); if (W.sai) e.fora = W.cad * .8; this.ev.tiro?.(e, l, W);
   }
   /* a bala de energia chega na hora: acha a parede e depois quem está antes dela */
   bala(e, o, dx, dy, dz, W, alc = 80) {
@@ -106,9 +110,9 @@ export class Partida {
     this.ev.dor?.(e, d, de, info); if (e.hp <= 0) this.elimina(e, de, info);
   }
   elimina(e, de, info = {}) {
-    e.morto = VOLTA; e.hp = 0; e.mortes++; e.vx = e.vz = 0; const antes = e.seq; e.seq = 0; if (!de || de === e) { let t = this.t - 5; for (const [o, q] of e.feriu) if (q > t) { t = q; de = o; } } if (de === e) de = null; e.por = de;
+    e.morto = e.bot ? VOLTA : VOLTA_GENTE; e.hp = 0; e.mortes++; e.vx = e.vz = 0; const antes = e.seq; e.seq = 0; if (!de || de === e) { let t = this.t - 5; for (const [o, q] of e.feriu) if (q > t) { t = q; de = o; } } if (de === e) de = null; e.por = de;
     for (const [o, q] of e.feriu) if (o !== de && this.t - q < 6) { o.assist++; o.pts += 40; this.ev.assist?.(o, e); }
-    if (de) { de.elim++; de.pts += info.cab ? 125 : 100; de.seq++; de.melhor = max(de.melhor, de.seq); if (this.modo === 'equipes') this.pontos[de.eq]++; for (const k in PREMIOS) if (PREMIOS[k].em === de.seq) { de.premios.push(k); this.ev.premio?.(de, k); } if (de.t0 && this.t - de.t0 < 3.5) de.multi++; else de.multi = 1; de.t0 = this.t; }
+    if (de) { de.elim++; de.pts += info.cab ? 125 : 100; de.reserva[0] = min(ARMAS[de.arma].pente * PENTES, de.reserva[0] + ARMAS[de.arma].pente); de.seq++; de.melhor = max(de.melhor, de.seq); if (this.modo === 'equipes') this.pontos[de.eq]++; for (const k in PREMIOS) if (PREMIOS[k].em === de.seq) { de.premios.push(k); this.ev.premio?.(de, k); } if (de.t0 && this.t - de.t0 < 3.5) de.multi++; else de.multi = 1; de.t0 = this.t; }
     this.ev.elimina?.(e, de, info, antes); if (this.modo === 'equipes' ? max(...this.pontos) >= this.alvo : de && de.elim >= this.alvo) this.acaba();
   }
   coronhada(e) { const [dx, , dz] = this.direcao(e.r, 0); this.ev.golpe?.(e); let m = null, md = 2.1; for (const q of this.gente) { if (q === e || q.morto > 0 || !this.rivais(e, q) || abs(q.y - e.y) > 1.2) continue; const x = q.x - e.x, z = q.z - e.z, d = hypot(x, z); if (d < md && (d < .6 || (x * dx + z * dz) / d > .6) && this.m.ve(this.olho(e), this.olho(q))) { m = q; md = d; } } if (m) this.fere(m, 70, e, { arma: 'Coronhada', x: e.x, z: e.z }); }

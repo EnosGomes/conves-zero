@@ -57,7 +57,7 @@ export class Boneco {
     else if (po === 'mira') { B = [-.95, -2.35]; Bz = [-.1, .25]; A = [-.3, -1.25]; P = [-.28, .3]; J = [.1, .25]; incl = -.08; gx = .28; }
     else if (po === 'arrasta') { const m = this.v > .15 ? s * .35 : 0; y = .4; incl = .95; cab = -.45; B = [-1.25, -1.25]; Bz = [-.16, -.16]; A = [-.1, -.1]; P = [-1.5 + m, -1.5 - m]; J = [1.35 - m * .6, 1.35 + m * .6]; }
     else if (po === 'susto') { y = .56; B = [-2.3, -2.3]; Bz = [.55, .55]; A = [-.5, -.5]; P = [-.25, .2]; J = [.4, .3]; cab = -.1; }
-    else if (po === 'arma') { B = [-1.22, -1.3]; Bz = [-.42, -.2]; A = [-.5, -.25]; incl *= .5; gx = -.12; cab = this.mira * .5; }
+    else if (po === 'arma') { B = [-1.22, -1.3]; Bz = [-.42, -.2]; A = [-.5, -.25]; incl *= .5; gx = -.12; cab = this.mira * .5; if (this.longa) { const w = this.puxa || 0; B = [-.78, -1.28 + w * .2]; Bz = [-.12, -.62]; A = [-1.05, -.32 - w * .55]; gx = -.3; } }
     else if (po === 'lanca') { const k = this.golpe > 0 ? 1 - this.golpe / .34 : -1, r = Math.max(0, (k - .4) / .6); B = k < 0 ? [-1.25, -.5 - s * f * .5] : [-3.05 + r * 2.5, -1.3 + r * 1.1]; Bz = [k < 0 ? -.3 : .1, .15]; A = [k < 0 ? -.75 : -1.25 * (1 - r), -.6]; incl = incl * .6 + (k < 0 ? 0 : -.14 + r * .5); gx = k < 0 ? -.1 : -.6 + r * 1.2; cab = this.mira * .4; }
     else if (po === 'abraca') { const k = this.golpe > 0 ? 1 - this.golpe / .34 : -1, r = Math.max(0, (k - .4) / .6); B = k < 0 ? [-1.25, -1.25] : [-2.85 + r * 2, -2.85 + r * 2]; if (k >= 0) incl = -.1 + r * .5; Bz = [-.05, -.05]; A = [-.35, -.35]; incl *= .6; }
     else if (po === 'junta') { /* desce, puxa a neve do chão com a mão e sobe apertando a bola */ const k = this.pega || 0, d = Math.sin(Math.min(1, k / .55) * Math.PI), q = Math.max(0, (k - .5) / .5), m = Math.sin(performance.now() * .03) * .16 * q; y = .3 + q * .12; incl = 1.02 - q * .62; cab = -.3 + q * .25; B = [-(.55 + .75 * Math.min(1, k / .5)) * (1 - q) - q * 1.45 + m, -.6 - q * .75 - m]; Bz = [.08 * (1 - q) - q * .3, .1 - q * .42]; A = [-.02 - q * .9, -.5 - q * .35]; P = [-1.5, -1.05]; J = [1.95, 1.7]; gx = (1 - q) * -.85; }
@@ -68,7 +68,7 @@ export class Boneco {
     else if (po === 'estica') { B = [-1.5, -1.45]; Bz = [-.05, -.1]; A = [-.05, -1.5]; gx = .5; incl *= .4; }
     else if (po === 'balde') { B = [-.8, -.8]; Bz = [-.12, -.12]; A = [-.7, -.7]; }
     else if (po === 'peixinho') { const m = this.v > .3 ? s * .16 : s * .04; y = .19; incl = 1.44; cab = -.75; B = [-2.75 + m, -2.75 - m]; Bz = [.12, .12]; A = [-.1, -.1]; P = [.05 + m, .05 - m]; J = [.22 - m, .22 + m]; gx = m; }
-    else if (po === 'ar') { B = [-1.22, -1.3]; Bz = [-.42, -.2]; A = [-.5, -.25]; P = [-.7, .35]; J = [1, .7]; }
+    else if (po === 'ar') { B = [-1.22, -1.3]; Bz = [-.42, -.2]; A = [-.5, -.25]; P = [-.7, .35]; J = [1, .7]; if (this.longa) { B = [-.78, -1.28]; Bz = [-.12, -.62]; A = [-1.05, -.32]; } }
     else if (po === 'plana') { y = .62; incl = .95; cab = -.55; B = [-1.75, -1.8]; Bz = [-.3, -.12]; A = [-.35, -.2]; P = [.25 + s * .05, .1 - s * .05]; J = [.3, .45]; gx = 0; }
     const zo = this.zoa > 0; this.lingua.visible = zo;
     if (zo) { const r = this.zoa * 9, w = Math.sin(r); y = .56 + Math.abs(w) * .07; incl = .14; gx = Math.sin(r / 2) * .3; cab = -.1; P = [-.25 - w * .35, -.25 + w * .35]; J = [.4 + w * .4, .4 - w * .4]; this.lingua.rotation.z = Math.sin(r * 2) * .5;
