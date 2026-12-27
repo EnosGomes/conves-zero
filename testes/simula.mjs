@@ -1,0 +1,8 @@
+/* Partidas só de bots, sem tela. node testes/simula.mjs [quantas] */
+import { Partida, PRINCIPAIS } from '../js/regras.js';
+const N = +process.argv[2] || 60, D = 1 / 60;
+function joga(na, nb, s, armas) { const est = { mar: 0, tiros: 0, fim: 0, porArma: {}, preso: 0 }, J = new Partida({ semente: s, nivel: na, ev: { mar: () => est.mar++, tiro: () => est.tiros++, elimina: (e, d, i) => { est.porArma[i.arma || (i.mar ? 'mar' : '?')] = (est.porArma[i.arma || (i.mar ? 'mar' : '?')] || 0) + 1; } } });
+  for (let k = 0; k < 8; k++) J.entra({ eq: k % 2, nome: 'b' + k, nivel: k % 2 ? nb : na, arma: armas || PRINCIPAIS[(k >> 1) % 4] }); const pos = new Map(), passo = J.passo.bind(J); let q = 0;
+  while (!J.fim && q < 60 * 400) { passo(D); q++; if (q % 300 === 0) for (const e of J.gente) { const p = pos.get(e); if (p && e.t9 === e.mortes && Math.hypot(p[0] - e.x, p[1] - e.z) < .3 && !e.ia.alvo) est.preso++; pos.set(e, [e.x, e.z]); e.t9 = e.mortes; } }
+  est.t = J.t; est.p = J.pontos; est.zero = J.gente.filter(e => !e.elim).length; return est; }
+for (const [a, b] of [['medio', 'medio'], ['dificil', 'medio'], ['medio', 'facil']]) { let v = 0, t = 0, mar = 0, pr = 0, z = 0, pa = {}, ms = performance.now(), q = 0; for (let s = 1; s <= N; s++) { const r = joga(a, b, s * 77); v += r.p[0] > r.p[1] ? 1 : r.p[0] === r.p[1] ? .5 : 0; t += r.t; mar += r.mar; pr += r.preso; z += r.zero; q += r.t * 60; for (const k in r.porArma) pa[k] = (pa[k] || 0) + r.porArma[k]; } console.log(a, 'x', b, 'vitórias', (v / N * 100).toFixed(0) + '%', 'dura', (t / N).toFixed(0) + 's', 'mar', (mar / N).toFixed(1), 'presos', (pr / N).toFixed(1), 'sem elim', (z / N).toFixed(1), 'ms/quadro', ((performance.now() - ms) / q).toFixed(3), JSON.stringify(pa)); }

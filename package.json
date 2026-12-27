@@ -1,0 +1,1 @@
+{"name":"conves-zero","private":true,"type":"module","scripts":{"teste":"node testes/simula.mjs"}}

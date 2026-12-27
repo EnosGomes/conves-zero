@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Convés Zero</title>
+<meta name="claude:search" content="Convés Zero, jogo de tiro em primeira pessoa no navegador, dentro de um ferryboat de carnaval em alto-mar. Partidas rápidas de 4 contra 4 ou cada um por si, com bots, para 1 a 4 pessoas na mesma tela. Tem salão, casa de máquinas, rampa que sobe e desce, botes pendurados, armas de energia, granadas e prêmios por sequência. Visual colorido de desenho, com modo claro e escuro.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>(() => { let t = null; try { t = localStorage.getItem('conves-zero-tema'); } catch {} if (t !== 'claro' && t !== 'escuro') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'; document.documentElement.dataset.tema = t; })();</script>
+<link rel="stylesheet" href="css/conves.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body data-fase="carrega">
+<canvas id="tela" tabindex="-1" aria-label="Convés do navio em 3D, visto pelos olhos do personagem"></canvas>
+<div id="huds"></div>
+<div id="topo" hidden><b id="p0"></b><span id="relogio"></span><b id="p1"></b></div>
+<ol id="feed" aria-live="off"></ol>
+<div id="grito" role="status"></div>
+<div id="toque" hidden><div class="vara"><i></i></div><button data-b="tiro" class="tt">Atirar</button><button data-b="mira">Mirar</button><button data-b="pulo">Pular</button><button data-b="agacha">Agachar</button><button data-b="recarga">Recarregar</button><button data-b="troca">Trocar</button><button data-b="granada">Granada</button><button data-b="premio">Prêmio</button></div>
+<button id="btPausa" type="button" aria-label="Pausar" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+
+<div id="carregando" role="status"><h1>Convés Zero</h1><div class="mar"><svg class="barco" viewBox="0 0 150 90" aria-hidden="true"><g stroke="#231632" stroke-width="5" stroke-linejoin="round"><path d="M30 34h70v22H30z" fill="#f3ead6"/><path d="M86 14h26v42H86z" fill="#ffc52e"/><path d="M92 22h14v10H92z" fill="#9fd8e6"/><path d="M42 12h13v22H42z" fill="#c8452f"/><path d="M6 54h138l-20 30H20z" fill="#c8452f"/></g><g fill="#1d7f86"><circle cx="42" cy="45" r="5"/><circle cx="58" cy="45" r="5"/><circle cx="74" cy="45" r="5"/></g></svg><i class="onda o1"></i><i class="onda o2"></i></div><b id="cPct">0%</b><p id="cTxt">Soltando as amarras...</p><p id="cDica"></p><button id="cErro" type="button" hidden onclick="location.reload()">Tentar de novo</button></div>
+
+<main id="menu" hidden><div class="dentro">
+<header><h1>Convés Zero</h1><p>Guerra de energia num ferryboat em alto-mar</p></header>
+<section id="vagas" aria-label="Quem vai jogar"></section>
+<section id="ajustes"><fieldset><legend>Modo</legend><div class="seg" id="sModo"></div></fieldset><fieldset><legend>Dificuldade dos bots</legend><div class="seg" id="sNivel"></div></fieldset><fieldset><legend>Tempo</legend><div class="seg" id="sMin"></div></fieldset><p id="txModo"></p></section>
+<footer><button id="jogar" class="forte" type="button">Zarpar!</button><button type="button" data-abre="como">Como se joga</button><button type="button" data-abre="opc">Opções</button><button type="button" data-abre="som">Som</button><span data-tito></span></footer>
+<versao-tito jogo="conves-zero"></versao-tito></div></main>
+
+<section id="pausa" class="cartaz" hidden><h2>Pausa</h2><p id="pMotivo" hidden></p><button id="continua" class="forte" type="button">Continuar</button><button type="button" data-abre="ctrl">Trocar teclado e controle</button><button type="button" data-abre="opc">Opções</button><button type="button" data-abre="som">Som</button><button type="button" data-abre="como">Como se joga</button><button id="sair" type="button">Sair para o menu</button><span data-tito></span></section>
+<section id="ctrl" class="cartaz" hidden><h2>Teclado e controles</h2><div id="lCtrl"></div><p id="achou"></p><button class="forte" type="button" data-pronto>Pronto</button><span data-tito></span></section>
+<section id="opc" class="cartaz" hidden><h2>Opções</h2><label class="reg">Sensibilidade da mira <output id="oSens"></output><input id="iSens" type="range" min="0.3" max="2.5" step="0.1"></label><label class="chk"><input id="iInv" type="checkbox">Inverter cima e baixo</label><label class="chk"><input id="iAjuda" type="checkbox">Mostrar os botões durante o jogo</label><label class="chk"><input id="iBal" type="checkbox">Câmera acompanha o balanço do mar</label><fieldset><legend>Dia ou noite</legend><div class="seg" id="sTema"></div></fieldset><fieldset><legend>Dividir a tela com 2 pessoas</legend><div class="seg" id="sDiv"></div></fieldset><fieldset><legend>Gráficos</legend><div class="seg" id="sGraf"></div></fieldset><button class="forte" type="button" data-pronto>Pronto</button><span data-tito></span></section>
+<section id="som" class="cartaz" hidden><h2>Som</h2><div class="reg"><label for="iEf">Efeitos</label><output id="oEf"></output><input id="iEf" type="range" min="0" max="100" step="5"><button id="bEf" type="button"></button></div><div class="reg"><label for="iMu">Música</label><output id="oMu"></output><input id="iMu" type="range" min="0" max="100" step="5"><button id="bMu" type="button"></button></div><button id="bDois" type="button"></button><button class="forte" type="button" data-pronto>Pronto</button><span data-tito></span></section>
+<section id="como" class="cartaz largo" hidden><h2>Como se joga</h2><ul><li>Elimine os rivais e volte para o jogo em 3 segundos. Ninguém fica de fora.</li><li>Corra e agache para <b>escorregar</b>. Pule numa beirada baixa para subir nela.</li><li>A <b>rampa amarela</b> da popa sobe e desce. A sirene avisa antes.</li><li>Do lado direito, o piso é <b>molhado</b> e a amurada tem dois buracos. Caiu no mar, perdeu a vez.</li><li>Os botes pendurados fazem uma ponte por cima do corredor molhado.</li><li>3 seguidas: <b>gaivota espiã</b>. 5: <b>torreta</b>. 7: <b>chuva de rojão</b>.</li></ul><div class="scroll"><table id="tTeclas"></table></div><button class="forte" type="button" data-pronto>Pronto</button><span data-tito></span></section>
+<section id="fim" class="cartaz largo" hidden><h2 id="fimT"></h2><p id="fimS"></p><div class="scroll"><table id="tFim"></table></div><button id="denovo" class="forte" type="button">Jogar de novo</button><button id="aoMenu" type="button">Voltar ao menu</button><span data-tito></span></section>
+<section id="irTito" class="cartaz" role="alertdialog" hidden aria-labelledby="irTitoT" aria-describedby="irTitoP"><h2 id="irTitoT">Ir para o Tito Games?</h2><p id="irTitoP"></p><button id="titoFica" class="forte" type="button">Continuar jogando</button><button id="titoVai" type="button">Ir para o Tito Games</button></section>
+<script>{ const D = ['Corra e agache para escorregar por baixo dos tiros.', 'A sirene avisa que a rampa vai subir.', 'Mire na cabeça: o dano é maior.', 'O corredor direito é molhado. Cuidado com os buracos da amurada!', 'Agachado, sua arma abre menos.', 'Jogue a granada pela claraboia da porta, não pela frente.', 'Zoar deixa os bots com raiva, e bravo ninguém acerta.', 'Três seguidas chamam a gaivota espiã.', 'Os barris escorregam quando o navio balança.']; const $ = i => document.getElementById(i); $('cDica').textContent = D[Math.random() * D.length | 0]; window.carga = (p, t) => { $('cPct').textContent = Math.round(p) + '%'; $('carregando').style.setProperty('--p', p / 100); if (t) $('cTxt').textContent = t; }; window.cargaErro = t => { $('carregando').hidden = false; $('cTxt').textContent = t; $('cErro').hidden = false; }; addEventListener('error', e => { if (document.body.dataset.fase === 'carrega') cargaErro('O navio não conseguiu sair do porto. ' + (e.message || '')); }); addEventListener('unhandledrejection', e => { if (document.body.dataset.fase === 'carrega') cargaErro('O navio não conseguiu sair do porto. ' + (e.reason?.message || '')); }); }</script>
+<script type="module" src="js/jogo.js"></script>
+<script async src="https://enosgomes.github.io/tito-games/js/versao.js"></script>
+</body>
+</html>
