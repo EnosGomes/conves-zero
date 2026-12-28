@@ -12,6 +12,7 @@ export const molhado = (x, y, z) => y < 1 && z > 6.2 && x < 20; // corredor esco
 export function planta() {
   const L = [];
   const c = (t, x0, x1, y0, y1, z0, z1, op) => { const b = { t, x0, x1, y0, y1, z0, z1, ...op }; L.push(b); return b; };
+  /* tiros: pedaços que param a bala, quando a caixa de andar é maior que o desenho */
   const grade = (x0, x1, y, z0, z1) => c('grade', x0, x1, y, y + 1.05, z0, z1, { grade: true });
   /* parede no sentido do x ou do z, com vãos: [começo, fim, 'porta' ou 'janela'] */
   const parede = (eixo, a, b, fixo, y, h, vaos = [], t = 'parede') => {
@@ -20,7 +21,7 @@ export function planta() {
     for (const [i, j, q] of vaos) { p(k, i, y, y + h); if (q === 'janela') { p(i, j, y, y + 1); p(i, j, y + 1, y + 2.35, 'vidro', { vidro: true, abre: 'janela', eixo }); p(i, j, y + 2.35, y + h); } else { p(i, j, y + 2.2, y + h); const d = p(i, j, y, y + 2.18, 'folha', { abre: 'porta', eixo, off: (L.length * 7) % 3 > 0 }); } k = j; }
     p(k, b, y, y + h);
   };
-  const escada = (x0, x1, z0, z1, op, t = 'degrau') => { const n = 11, w = (x1 - x0) / n; for (let i = 0; i < n; i++) { const a = x0 + i * w, b = a + w, y1 = ANDAR * (i + 1) / n; c(t, Math.min(a, b), Math.max(a, b), Math.max(0, y1 - .34), y1, z0, z1, op); } };
+  const escada = (x0, x1, z0, z1, op, t = 'degrau') => { const n = 11, w = (x1 - x0) / n; for (let i = 0; i < n; i++) { const a = x0 + i * w, b = a + w, y1 = ANDAR * (i + 1) / n; c(t, Math.min(a, b), Math.max(a, b), Math.max(0, y1 - .34), y1, z0, z1, t === 'degrau' ? { ...op, tiros: [[Math.min(a, b), Math.max(a, b), y1 - .1, y1, z0, z1]] } : op); } };
 
   /* ---- casco e amurada */
   c('conves', -30, 18, -.5, 0, -10, 10);
@@ -74,8 +75,8 @@ export function planta() {
   c('caixote', -13, -11.9, 0, 1.1, 8, 9.1); c('balsa', -2, -.6, 0, 1.1, 8.6, 9.7); c('caixote', 8.8, 9.9, 0, 1.1, 7.4, 8.5); c('balsa', 14.6, 16, 0, 1.1, 8, 9.1);
 
   /* ---- convés dos carros */
-  const bugue = (x, z, cor, vira) => { c('bugue', x - 2, x + 2, 0, 1.05, z - .82, z + .82, { cor, vira, x, z }); c('nada', x - .8, x + 1, 1.05, 1.66, z - .55, z + .55); };
-  const furgao = (x, z, cor, vira) => vira ? c('furgao', x - .92, x + .92, 0, 2.13, z - 2.15, z + 2.15, { cor, vira, x, z }) : c('furgao', x - 2.15, x + 2.15, 0, 2.13, z - .92, z + .92, { cor, x, z });
+  const bugue = (x, z, cor, vira) => { const s = vira ? -1 : 1, q = (a, b) => [Math.min(x + a * s, x + b * s), Math.max(x + a * s, x + b * s)], k = c('bugue', x - 2, x + 2, 0, 1.05, z - .82, z + .82, { cor, vira, x, z, carro: true, hp: 240, tiros: [[x - 1.9, x + 1.9, .28, .8, z - .66, z + .66], [...q(-1.9, -.85), .3, .97, z - .6, z + .6], [...q(1, 1.9), .3, 1.03, z - .62, z + .62], [...q(.2, .5), .7, 1.25, z - .56, z + .56]] }); c('nada', x - .8, x + 1, 1.05, 1.66, z - .55, z + .55, { tiros: [], dono: k }); };
+  const furgao = (x, z, cor, vira) => { const t = [[-2.1, 2.1, .32, 1.22, -.9, .9], [-1, 2.1, .4, 2.1, -.9, .9], [-1.62, -.8, 1.2, 1.8, -.85, .85]].map(([a, b, y0, y1, c0, c1]) => vira ? [x + c0, x + c1, y0, y1, z - b, z - a] : [x + a, x + b, y0, y1, z + c0, z + c1]), o = { cor, vira, x, z, carro: true, hp: 320, tiros: t }; return vira ? c('furgao', x - .92, x + .92, 0, 2.13, z - 2.15, z + 2.15, o) : c('furgao', x - 2.15, x + 2.15, 0, 2.13, z - .92, z + .92, o); };
   bugue(-7.2, -1.9, '#f2c230'); furgao(-7.4, 3.6, '#4b8fc9'); bugue(-1.2, 4, '#e8e2d2', true); bugue(-.4, -1.7, '#6abf69', true); furgao(11.2, -1.6, '#e8788a', true);
   c('trio', 3.4, 8.6, 0, 2.5, .2, 2.8); c('trioCabine', 8.6, 10.2, 0, 2, .4, 2.6); c('som', 3.5, 4.3, 2.5, 4, .3, 2.7); c('caixote', 5.4, 6.5, 0, 1.2, 2.9, 4); c('caixote', 2.1, 3.2, 0, 1.1, 1.2, 2.3); c('caixote', 4.6, 5.7, 0, 1.1, -2.6, -1.5);
 
@@ -128,11 +129,11 @@ export class Mundo {
   /* de 0 a 1: até onde vai a reta. n = a face em que bateu */
   raio(ax, ay, az, bx, by, bz, n) {
     let menor = 1; const vx = bx - ax, vy = by - ay, vz = bz - az, ix = 1 / (vx || 1e-9), iy = 1 / (vy || 1e-9), iz = 1 / (vz || 1e-9);
-    for (const b of this.L) { if (b.off || b.grade || b.vidro) continue;
+    for (const o of this.L) { if (o.off || o.grade || o.vidro) continue; for (const q of o.tiros || [o]) { const b = q === o ? o : { x0: q[0], x1: q[1], y0: q[2], y1: q[3], z0: q[4], z1: q[5] };
       let a = (b.x0 - ax) * ix, c = (b.x1 - ax) * ix, e = 0; if (a > c) [a, c] = [c, a]; let t0 = a, t1 = c;
       a = (b.y0 - ay) * iy; c = (b.y1 - ay) * iy; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; e = 1; } if (c < t1) t1 = c; if (t0 > t1) continue;
       a = (b.z0 - az) * iz; c = (b.z1 - az) * iz; if (a > c) [a, c] = [c, a]; if (a > t0) { t0 = a; e = 2; } if (c < t1) t1 = c;
-      if (t0 > t1 || t1 < 0 || t0 >= menor || t0 < 0) continue; menor = t0; if (n) { n[0] = n[1] = n[2] = 0; n[e] = -Math.sign([vx, vy, vz][e]); } }
+      if (t0 > t1 || t1 < 0 || t0 >= menor || t0 < 0) continue; menor = t0; if (n) { n[0] = n[1] = n[2] = 0; n[e] = -Math.sign([vx, vy, vz][e]); n.b = o; } } }
     return menor;
   }
   ve(a, b) { return this.raio(a.x, a.y, a.z, b.x, b.y, b.z) >= 1; }

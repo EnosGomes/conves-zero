@@ -13,7 +13,7 @@ No GitHub Pages funciona direto, sem instalar nada.
 | Arquivo | O que tem |
 | --- | --- |
 | `js/planta.js` | O navio em caixas: paredes, rampa, barris, onde se nasce e os caminhos dos bots |
-| `js/regras.js` | Armas, classes, itens, granadas, poderes, ferido e bandeide, prêmios, modos e moedas |
+| `js/regras.js` | Tapa, faca, carros, Armas, classes, itens, granadas, poderes, ferido e bandeide, prêmios, modos e moedas |
 | `js/bots.js` | Níveis e comportamento dos bots |
 | `js/navio.js`, `js/ceu.js` | O desenho do navio, do mar e do céu |
 | `js/armas3d.js` | O desenho das armas e dos braços |

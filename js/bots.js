@@ -2,7 +2,7 @@
 import { ANDAR, LUGARES } from './planta.js';
 const { sin, cos, hypot, atan2, min, max, abs } = Math, giro = (a, b) => atan2(sin(b - a), cos(b - a));
 export const NIVEIS = {
-  facil:   { nome: 'Fácil',   reage: .55, erro: 1.95, vel: .92,  pensa: .3,  olho: 22, vira: 5,   rajada: .35, folga: .5,  pausa: .2,  granada: .04 },
+  facil:   { nome: 'Fácil',   reage: .95, erro: 3.4, vel: .78, pensa: .42, olho: 17, vira: 3.4, rajada: .22, folga: 1.15, pausa: .4, granada: .012, truques: .25 },
   medio:   { nome: 'Médio',   reage: .42, erro: 1.7,  vel: .95, pensa: .24, olho: 28, vira: 6.2, rajada: .45, folga: .4,  pausa: .1,  granada: .08 },
   dificil: { nome: 'Difícil', reage: .33, erro: 1.48, vel: .98,   pensa: .19, olho: 34, vira: 7.5, rajada: .55, folga: .32, pausa: .04, granada: .12 }
 };
@@ -15,12 +15,12 @@ const GOSTA = { 'Rifle': 11, 'Submetralhadora': 6, 'Escopeta': 3, 'Precisão': 1
 export function pensa(e, J, dt) {
   const n = nivelDe(e, J), b = e.ia, i = e.inp, r = J.rnd, W = J.A(e), o = J.olho(e); e.vel = n.vel;
   for (const k in i) i[k] = k === 'mx' || k === 'mz' ? 0 : false;
-  if (e.caido > 0) return; /* cego pelo clarão: gira sem saber para onde */
+  if (e.caido > 0 || e.tombo > 0) return; if (e.tonto > 0) { b.viu = 0; b.desc = .3; } /* cego pelo clarão: gira sem saber para onde */
   if (e.cego > .3) { b.alvo = null; b.viu = 0; i.mx = sin(J.t * 3 + e.id); i.mz = cos(J.t * 3 + e.id); i.agacha = true; return; }
   /* ---- olhar em volta, algumas vezes por segundo */
   if ((b.t -= dt) <= 0) {
     b.t = n.pensa * (.7 + r() * .6); let m = null, md = 1e9;
-    for (const q of J.gente) { if (q === e || q.morto > 0 || !J.rivais(e, q)) continue; const d = hypot(q.x - e.x, q.y - e.y, q.z - e.z); if (d > n.olho || q.sumido > 0 && d > 3) continue; const f = abs(giro(e.r, atan2(q.x - e.x, q.z - e.z))); if (f > 1.15 && d > 2.5 && q !== b.alvo) continue; const no = d * (q === b.alvo ? .7 : 1) * (q === e.raivaDe && e.raiva > 0 ? .3 : 1) * (q.caido > 0 ? 3.5 : 1); if (no < md && (J.ve(o, J.olho(q)) || J.ve(o, { x: q.x, y: q.y + .6, z: q.z }))) { md = no; m = q; } }
+    for (const q of J.gente) { if (q === e || q.morto > 0 || !J.rivais(e, q)) continue; const d = hypot(q.x - e.x, q.y - e.y, q.z - e.z); if (d > n.olho || q.sumido > 0 && d > 3) continue; const f = abs(giro(e.r, atan2(q.x - e.x, q.z - e.z))); if (f > 1.15 && d > 2.5 && q !== b.alvo) continue; const no = d * (q === b.alvo ? .7 : 1) * (q.caido > 0 ? 3.5 : 1); if (no < md && (J.ve(o, J.olho(q)) || J.ve(o, { x: q.x, y: q.y + .6, z: q.z }))) { md = no; m = q; } }
     if (m) { if (m !== b.alvo) { b.alvo = m; b.viu = 0; b.demora = .8 + r() * .5; } b.some = 0; b.ouviu = { x: m.x, y: m.y, z: m.z, t: J.t }; } else if (b.alvo) { b.some += b.t; if (b.some > .5) b.alvo = null; }
     if (r() < .14) b.lado = -b.lado; if (!m && b.parado <= 0 && r() < n.pausa * .15) b.parado = .4 + r() * .8;
     /* ouve tiro por perto */
@@ -31,12 +31,12 @@ export function pensa(e, J, dt) {
   if ((b.te -= dt) <= 0) { b.te = .25 + r() * .35; const a = r() * 6.283, q = Math.sqrt(r()); b.qx = cos(a) * q; b.qy = sin(a) * q; } const s = min(1, dt * 5); b.ex += (b.qx - b.ex) * s; b.ey += (b.qy - b.ey) * s; b.parado -= dt;
   const q = b.alvo; let fr = e.r, fp = 0, quer = null;
   if (q) {
-    b.viu += dt; const d = hypot(q.x - e.x, q.z - e.z), corre = hypot(q.vx, q.vz), er = n.erro * (e.raiva > 0 ? 1.6 : 1) * (.2 + d * .045) * (corre < 1 ? .6 : 1) * max(.55, 1.25 - b.viu * .3), la = atan2(q.x - e.x, q.z - e.z);
-    if (e.itens > 0 && ja0(b, n) && r() < dt * (e.item === 'faca' ? d < 2.8 ? 4 : 0 : e.item === 'mina' ? d < 12 ? .25 : 0 : .5)) i.item = true; if (J.poderes && e.cdP <= 0 && r() < dt * .4) i.poder = true;
+    b.viu += dt; const d = hypot(q.x - e.x, q.z - e.z), corre = hypot(q.vx, q.vz), er = n.erro * (.2 + d * .045) * (corre < 1 ? .6 : 1) * max(.55, 1.25 - b.viu * .3), la = atan2(q.x - e.x, q.z - e.z);
+    if (e.itens > 0 && ja0(b, n) && r() < dt * (n.truques ?? 1) * (e.item === 'faca' ? d < 9 && fora0(e, q) ? .55 : 0 : e.item === 'vitamina' ? 1.2 : e.item === 'mina' ? d < 12 ? .25 : 0 : .5)) i.item = true; if (J.poderes && e.cdP <= 0 && r() < dt * .4 * (n.truques ?? 1)) i.poder = true;
     const tx = q.x + b.ex * er * cos(la), tz = q.z - b.ex * er * sin(la), ty = q.y + (q.caido > 0 ? .25 : q.baixo ? .5 : .86) + b.ey * er * .55; fr = atan2(tx - e.x, tz - e.z); fp = atan2(ty - o.y, d);
     const ja = b.viu > n.reage * b.demora && b.some < .1, fora = abs(giro(e.r, fr)); i.mira = d > 7 && W.tipo !== 'Escopeta' && b.viu > .15 || !!W.luneta && d > 3;
     if (ja && fora < .09 + .3 / (d + 1) && !(W.luneta && e.mira < .95)) { if (b.desc > 0) b.desc -= dt; else { i.tiro = W.auto ? true : J.t * 1000 % 260 < 130; b.raj += dt; if (b.raj > n.rajada * (d < 6 ? 2 : 1)) { b.raj = 0; b.desc = n.folga * (.6 + r() * .8); } } }
-    if (d < 1.9 && ja && r() < dt * 3) i.golpe = true; if (ja && d > 6 && d < 16 && e.granadas && r() < n.granada * dt * 3) i.granada = true;
+    if (d < 2 && ja && (b.tapa > 0 || r() < dt * 1.6 * (n.truques ?? 1))) { if (!(b.tapa > 0)) b.tapa = .15 + r() * .7; b.tapa -= dt; i.tapa = b.tapa > 0; if (i.tapa) i.tiro = false; } else b.tapa = 0; if (ja && d > 6 && d < 16 && e.granadas && r() < n.granada * dt * 3) i.granada = true;
     if (e.pente[e.slot] === 0 && e.slot === 0 && d < 9) i.troca = !e.ant.troca;
     /* anda de lado e procura a distância de que a arma gosta */
     const g = GOSTA[W.tipo], x = (q.x - e.x) / (d || 1), z = (q.z - e.z) / (d || 1), av = d > g * 1.35 ? 1 : d < g * .55 ? -.7 : 0; if (av > 0) quer = q; else { let mx = x * av - z * b.lado * .8, mz = z * av + x * b.lado * .8; if (!J.m.plano(e.x + mx * .9, e.z + mz * .9, e.y) && e.chao) { b.lado = -b.lado; mx = mz = 0; } i.mx = mx; i.mz = mz; }
@@ -67,3 +67,4 @@ export function pensa(e, J, dt) {
 const ja0 = (b, n) => b.viu > n.reage * b.demora;
 /* o canto mais perto que o rival não enxerga */
 function esconderijo(e, q, J) { const o = J.olho(q); let m = null, mn = 11; for (let k = 0; k < 26; k++) { const a = J.rnd() * 6.283, d = 1.2 + J.rnd() * 7, n = J.m.no(e.x + sin(a) * d, e.y, e.z + cos(a) * d); if (n < 0) continue; const p = J.m.N[n]; if (abs(p.y - e.y) > .5 || p.rampa) continue; const c = hypot(p.x - e.x, p.z - e.z) + 4 / (1 + hypot(p.x - q.x, p.z - q.z)); if (c < mn && !J.m.ve(o, { x: p.x, y: p.y + .7, z: p.z })) { mn = c; m = p; } } return m; }
+const fora0 = (e, q) => abs(giro(e.r, atan2(q.x - e.x, q.z - e.z))) < .1;
