@@ -17,7 +17,7 @@ export function planta() {
   const parede = (eixo, a, b, fixo, y, h, vaos = [], t = 'parede') => {
     const f = [fixo - .1, fixo + .1], p = (i, j, y0, y1, tipo = t, op) => { if (j - i > .01) eixo === 'x' ? c(tipo, i, j, y0, y1, ...f, op) : c(tipo, ...f, y0, y1, i, j, op); };
     let k = a;
-    for (const [i, j, q] of vaos) { p(k, i, y, y + h); if (q === 'janela') { p(i, j, y, y + 1); p(i, j, y + 1, y + 2.1, 'vidro', { vidro: true }); p(i, j, y + 2.1, y + h); } else p(i, j, y + 2.2, y + h); k = j; }
+    for (const [i, j, q] of vaos) { p(k, i, y, y + h); if (q === 'janela') { p(i, j, y, y + 1); p(i, j, y + 1, y + 2.35, 'vidro', { vidro: true, abre: 'janela', eixo }); p(i, j, y + 2.35, y + h); } else { p(i, j, y + 2.2, y + h); const d = p(i, j, y, y + 2.18, 'folha', { abre: 'porta', eixo, off: (L.length * 7) % 3 > 0 }); } k = j; }
     p(k, b, y, y + h);
   };
   const escada = (x0, x1, z0, z1, op, t = 'degrau') => { const n = 11, w = (x1 - x0) / n; for (let i = 0; i < n; i++) { const a = x0 + i * w, b = a + w, y1 = ANDAR * (i + 1) / n; c(t, Math.min(a, b), Math.max(a, b), Math.max(0, y1 - .34), y1, z0, z1, op); } };
@@ -99,13 +99,13 @@ export class Mundo {
   qz(z) { return Math.max(0, Math.min(8, Math.floor((z + 13.5) / 3))); }
   viz(x, z) { return this.q[this.qz(z) * 24 + this.qx(x)]; }
   /* inclinação do navio agora, em radianos: lado e frente */
-  balanco(t = this.t) { return [Math.sin(t * .52) * .05 + Math.sin(t * .23 + 1) * .035, Math.sin(t * .37 + 2) * .018]; }
+  balanco(t = this.t) { return [Math.sin(t * .6) * .075 + Math.sin(t * .27 + 1) * .055, Math.sin(t * .43 + 2) * .035]; }
   passo(dt, gente = []) {
     this.t += dt; const r = this.rampa, antes = r.t; r.t -= dt; let ev = null;
     if (r.baixa && antes > RAMPA.aviso && r.t <= RAMPA.aviso) ev = 'aviso';
     if (r.t <= 0) { r.baixa = !r.baixa; r.t = r.baixa ? RAMPA.baixa : RAMPA.alta; for (const b of this.L) if (b.rampa) b.off = !r.baixa; else if (b.porta) b.off = r.baixa; ev = r.baixa ? 'desce' : 'sobe'; }
     const [rol] = this.balanco();
-    for (const s of this.soltos) { s.vz += (Math.sin(rol) * 26 - s.vz * .9) * dt; s.z += s.vz * dt; if (s.z < s.min + .42) { s.z = s.min + .42; s.vz *= -.25; } if (s.z > s.max - .42) { s.z = s.max - .42; s.vz *= -.25; }
+    for (const s of this.soltos) { if (s.muro) continue; s.vz += (Math.sin(rol) * 20 - s.vz * .9) * dt; s.z += s.vz * dt; if (s.z < s.min + .42) { s.z = s.min + .42; s.vz *= -.25; } if (s.z > s.max - .42) { s.z = s.max - .42; s.vz *= -.25; }
       for (const b of this.viz((s.x0 + s.x1) / 2, s.z)) if (!b.off && b.y0 < .9 && b.y1 > .1 && b.x0 < s.x1 && b.x1 > s.x0 && b.z0 < s.z + .42 && b.z1 > s.z - .42) { s.z = s.z < (b.z0 + b.z1) / 2 ? b.z0 - .421 : b.z1 + .421; s.vz *= -.25; }
       s.z0 = s.z - .42; s.z1 = s.z + .42; }
     return ev;
@@ -137,12 +137,16 @@ export class Mundo {
   }
   ve(a, b) { return this.raio(a.x, a.y, a.z, b.x, b.y, b.z) >= 1; }
 
+  /* porta ou janela ao alcance de quem olha para r */
+  abrivel(x, y, z, r, alc = 1.9) { let m = null, md = alc; for (const b of this.viz(x, z)) { if (!b.abre || Math.abs(b.y0 - y) > 1.7) continue; const bx = (b.x0 + b.x1) / 2, bz = (b.z0 + b.z1) / 2, qx = Math.max(b.x0, Math.min(b.x1, x)) - x, qz = Math.max(b.z0, Math.min(b.z1, z)) - z, d = Math.hypot(qx, qz); if (d < md && (d < .7 || ((bx - x) * Math.sin(r) + (bz - z) * Math.cos(r)) / Math.hypot(bx - x, bz - z) > .2)) { md = d; m = b; } } return m; }
+  /* parede que alguém cria no meio do jogo */
+  poeMuro(b) { b.muro = b.solto = true; this.L.push(b); this.soltos.push(b); } tiraMuro(b) { this.L.splice(this.L.indexOf(b), 1); this.soltos.splice(this.soltos.indexOf(b), 1); }
   /* ---- caminhos: uma malha de pontos por andar */
   nos() {
     const N = this.N = [], C = this.C = new Map(), NX = 120, NZ = 40; this.NX = NX;
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = -30 + (i + .5) * CEL, z = -10 + (j + .5) * CEL, l = [], hs = new Map();
-      for (const b of this.viz(x, z)) if (!b.grade && !b.vidro && !b.porta && b.t !== 'nada' && !b.mexe && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) hs.set(b.y1, !!b.rampa);
-      for (const [y, rampa] of hs) { if (y > 6) continue; let ok = true; for (const b of this.viz(x, z)) { if (b.porta || b.rampa && rampa || b.y1 <= y + .46 || b.y0 >= y + 1.7) continue; const dx = x - Math.max(b.x0, Math.min(b.x1, x)), dz = z - Math.max(b.z0, Math.min(b.z1, z)); if (dx * dx + dz * dz < .37 ** 2) { ok = false; break; } } if (ok) { l.push(N.length); N.push({ x, y, z, rampa, v: [], i, j }); } }
+      for (const b of this.viz(x, z)) if (!b.grade && !b.vidro && !b.porta && !b.folha && b.t !== 'folha' && b.t !== 'nada' && !b.mexe && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) hs.set(b.y1, !!b.rampa);
+      for (const [y, rampa] of hs) { if (y > 6) continue; let ok = true; for (const b of this.viz(x, z)) { if (b.porta || b.t === 'folha' || b.rampa && rampa || b.y1 <= y + .46 || b.y0 >= y + 1.7) continue; const dx = x - Math.max(b.x0, Math.min(b.x1, x)), dz = z - Math.max(b.z0, Math.min(b.z1, z)); if (dx * dx + dz * dz < .37 ** 2) { ok = false; break; } } if (ok) { l.push(N.length); N.push({ x, y, z, rampa, v: [], i, j }); } }
       C.set(j * NX + i, l); }
     for (const [k, n] of N.entries()) for (let dj = -1; dj < 2; dj++) for (let di = -1; di < 2; di++) { if (!di && !dj || n.i + di < 0 || n.i + di >= NX) continue; for (const m of C.get((n.j + dj) * NX + n.i + di) || []) { const o = N[m], dy = o.y - n.y, reto = di && dj ? .7071 : .5;
       if (dy > 1.25 || dy < -3.4 || di && dj && Math.abs(dy) > .46) continue;
@@ -167,3 +171,5 @@ export class Mundo {
   reta(a, b) { if (Math.abs(a.y - b.y) > .05) return false; const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / .22); for (let i = 1; i < n; i++) if (!this.plano(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n, a.y)) return false; return true; }
   plano(x, z, y) { return (this.C.get(Math.floor((z + 10) / CEL) * this.NX + Math.floor((x + 30) / CEL)) || []).some(m => Math.abs(this.N[m].y - y) < .06); }
 }
+/* o que dá para pegar: [tipo, x, andar, z, arma] */
+export const PEGA = [['bandeide', -4.6, 0, -8.8], ['bandeide', 16.6, 0, 3.4], ['bandeide', -22.4, 1, 3], ['bandeide', 0, 0, 8.6], ['municao', 8.6, 0, -5], ['municao', -20.6, 0, 2.7], ['municao', 26.6, 0, -.6], ['municao', 17, 1, 1.4], ['municao', -9.8, 0, 1], ['granada', -11, 0, -5], ['granada', 13.2, 1, 7.6], ['granada', -28.4, 0, 3], ['granada', 4.8, 1, -4.6], ['arma', 4, 0, -8.6, 'maresia'], ['arma', -21, 1, -4.6, 'farol'], ['arma', 22.6, 0, 0, 'sardinha'], ['arma', 9.2, 0, 6.9, 'trovao']];

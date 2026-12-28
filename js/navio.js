@@ -11,7 +11,12 @@ export class Navio {
     semear(27); this.m = mundo; this.g = new THREE.Group(); cena.add(this.g); this.luzes = []; const m = new Molde();
     this.casco(m); for (const b of mundo.L) if (!b.solto) this.caixa(m, b); this.enfeites(m); this.g.add(m.malha(mat));
     /* janelas: uma malha só, transparente */
-    const v = []; for (const b of mundo.L) if (b.vidro) v.push(new THREE.BoxGeometry(b.x1 - b.x0 - .02, b.y1 - b.y0, Math.max(.03, b.z1 - b.z0 - .15)).translate((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2)); const mv = new THREE.MeshStandardMaterial({ color: '#9fd8e6', transparent: true, opacity: .2, roughness: .08, metalness: .2, depthWrite: false }); for (const q of v) this.g.add(new THREE.Mesh(q, mv));
+    const v = []; for (const b of mundo.L) if (b.vidro && !b.abre) v.push(new THREE.BoxGeometry(b.x1 - b.x0 - .02, b.y1 - b.y0, Math.max(.03, b.z1 - b.z0 - .15)).translate((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2)); const mv = new THREE.MeshStandardMaterial({ color: '#9fd8e6', transparent: true, opacity: .2, roughness: .08, metalness: .2, depthWrite: false }); for (const q of v) this.g.add(new THREE.Mesh(q, mv));
+    /* portas que giram e janelas que sobem */
+    this.folhas = mundo.L.filter(b => b.abre).map(b => { const o = new THREE.Group(), m = new Molde(), X = b.eixo === 'x', w = X ? b.x1 - b.x0 : b.z1 - b.z0, h = b.y1 - b.y0; m.tp('lata');
+      if (b.abre === 'porta') { const c = b.y0 > 1 ? '#c8452f' : Math.abs(b.x0) > 12.5 ? '#8a4a2f' : '#1d7f86'; m.caixa(c, w / 2, h / 2, 0, w - .03, h - .03, .07); for (const s of [-1, 1]) { m.caixa('#fff1da', w / 2, h * .27, s * .037, w * .66, h * .3, .012); m.caixa(c, w / 2, h * .27, s * .043, w * .56, h * .24, .012); m.cil('#e0b13c', w - .16, h * .48, s * .065, .018, .06, .018, Math.PI / 2); m.caixa('#e0b13c', w - .22, h * .48, s * .095, .15, .026, .02); m.add(new THREE.TorusGeometry(.17, .022, 8, 26), '#fff1da', w / 2, h * .74, s * .037); } for (const y of [.25, 1.1, 1.95]) m.cil('#39424c', .01, y, 0, .035, .14, .035); o.add(m.malha(matSolto)); const g = new THREE.Mesh(new THREE.CircleGeometry(.165, 24), mv); g.position.set(w / 2, h * .74, .042); o.add(g); o.position.set(X ? b.x0 : (b.x0 + b.x1) / 2, b.y0, X ? (b.z0 + b.z1) / 2 : b.z0); o.rotation.y = X ? 0 : -Math.PI / 2; }
+      else { for (const [x, y, a, l] of [[w / 2, .03, w, .07], [w / 2, h - .03, w, .07], [.035, h / 2, .07, h], [w - .035, h / 2, .07, h], [w / 2, h / 2, w, .05]]) m.caixa('#fff1da', x, y, 0, a, l, .07); m.caixa('#e0b13c', w / 2, .1, .05, .22, .035, .03); m.caixa('#e0b13c', w / 2, .1, -.05, .22, .035, .03); o.add(m.malha(matSolto)); const g = new THREE.Mesh(new THREE.BoxGeometry(w - .08, h - .08, .02), mv); g.position.set(w / 2, h / 2, 0); o.add(g); o.position.set(X ? b.x0 : (b.x0 + b.x1) / 2, b.y0, X ? (b.z0 + b.z1) / 2 : b.z0); o.rotation.y = X ? 0 : -Math.PI / 2; }
+      this.g.add(o); return { b, o, v: b.off ? 1 : 0, r: o.rotation.y, y: b.y0, h, novo: true }; });
     /* rampa */
     const r = this.rampa = new THREE.Group(), R = new Molde(), L = Math.hypot(RAMPA.pe - RAMPA.x, ANDAR); r.position.set(RAMPA.x, ANDAR, 0); R.tp('lata'); R.caixa('#e0b13c', L / 2, -.1, 0, L, .14, 3.2); for (let i = 0; i < 15; i++) R.caixa(i % 2 ? '#39424c' : '#c4962a', .4 + i * (L - .6) / 14, -.02, 0, .16, .05, 3); for (const s of [-1, 1]) R.caixa(COR.ferro, L / 2, .06, s * 1.56, L, .26, .1); r.add(R.malha(matSolto)); this.g.add(r); this.vR = 1;
     /* giroflex da rampa */
@@ -36,7 +41,7 @@ export class Navio {
   caixa(m, b) {
     const x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2, z = (b.z0 + b.z1) / 2, w = b.x1 - b.x0, h = b.y1 - b.y0, d = b.z1 - b.z0, c = (cor, t = 'lata', k = 0) => m.tp(t).caixa(cor, x, y, z, w + k, h, d + k), poe = (f, o, g = 0) => { m.m.makeRotationY(g).setPosition(x, b.y0, z); m.fixo = false; f(m, o, nada); m.m.identity(); };
     switch (b.t) {
-      case 'conves': case 'nada': case 'vidro': case 'rampa': case 'porta': case 'bote': return;
+      case 'conves': case 'nada': case 'vidro': case 'rampa': case 'porta': case 'bote': case 'folha': case 'muro': return;
       case 'grade': return this.grade(m, b);
       case 'parede': case 'divisoria': c(b.t === 'parede' ? COR.parede : '#8ac6c0', 'lata'); if (b.y0 === 0 && h > .9) { m.caixa(COR.faixa, x, .45, z, w + (w < .3 ? .04 : 0), .5, d + (d < .3 ? .04 : 0)); m.caixa(COR.ferro, x, .06, z, w + .03, .12, d + .03); } return;
       case 'maquinas': c('#e0a83a'); if (b.y0 === 0 && h > 1) { m.caixa('#8a4a2f', x, .3, z, w + .03, .6, d + .03); } return;
@@ -97,9 +102,10 @@ export class Navio {
     for (const s of [-1, 1]) p('CONVÉS ZERO', '#f3ead6', '#c8452f', 9, 1.1, -14, -.85, s * 10.06, s > 0 ? 0 : Math.PI, 1024, 125, 104); }
   anima(dt, t) {
     const R = this.m.rampa, a = R.baixa ? 1 : 0; this.vR += (a - this.vR) * Math.min(1, dt * 3.2); const inc = Math.atan2(ANDAR, RAMPA.pe - RAMPA.x); this.rampa.rotation.z = -inc * this.vR + (Math.PI / 2) * (1 - this.vR);
+    for (const f of this.folhas) { const a = f.b.off ? 1 : 0; if (!f.novo && Math.abs(a - f.v) < .002) continue; f.novo = false; f.v += (a - f.v) * Math.min(1, dt * 9); if (f.b.abre === 'porta') f.o.rotation.y = f.r + 1.72 * f.v; else { f.o.position.y = f.y + f.h * .93 * f.v; f.o.scale.y = 1 - .88 * f.v; } }
     const av = R.baixa && R.t < RAMPA.aviso || Math.abs(a - this.vR) > .03; this.giro.material.emissiveIntensity = av ? 1 + Math.sin(t * 16) * 1.6 + 1.2 : .15;
     this.m.soltos.forEach((s, i) => { this.barris[i].position.set((s.x0 + s.x1) / 2, 0, s.z); this.barris[i].rotation.y = s.z * 1.3; const [rol] = this.m.balanco(); this.barris[i].rotation.x = -rol * .8; });
-    const [rol, arf] = this.m.balanco(); this.botes.forEach((b, i) => { b.rotation.x = rol * .7 + Math.sin(t * 1.1 + i) * .012; b.rotation.z = arf; });
+    const [rol, arf] = this.m.balanco(); this.botes.forEach((b, i) => { b.rotation.x = rol * .9 + Math.sin(t * 1.1 + i) * .012; b.rotation.z = arf; });
   }
   fim() { this.g.traverse(o => { o.geometry?.dispose(); if (o.material?.map) { o.material.map.dispose(); o.material.dispose(); } }); this.g.removeFromParent(); }
 }

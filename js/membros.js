@@ -1,0 +1,23 @@
+/* MEMBROS: braços, pernas, dedos e mangas de verdade, que afinam e dobram. Um tubo que muda de grossura ao longo de uma curva. */
+import * as THREE from 'three';
+const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), U = new THREE.Vector3();
+/* pts: pontos da curva; rs: raio em cada parte; achata: largura contra altura */
+export function membro(m, cor, pts, rs, { lados = 12, passos = 14, achata = 1, sombra = .12, ponta = true } = {}) {
+  const cur = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), P = [], N = [], I = [], raio = t => { const x = t * (rs.length - 1), i = Math.min(rs.length - 2, Math.floor(x)), f = x - i, k = f * f * (3 - 2 * f); return rs[i] + (rs[i + 1] - rs[i]) * k; };
+  U.set(0, 0, 1); cur.getTangentAt(0, A); if (Math.abs(A.z) > .8) U.set(0, 1, 0); const anel = (c, t, r) => { A.copy(t); B.crossVectors(U, A).normalize(); C.crossVectors(A, B).normalize(); U.copy(C); for (let j = 0; j < lados; j++) { const a = j / lados * Math.PI * 2, x = Math.cos(a) * achata, y = Math.sin(a), nx = B.x * x + C.x * y, ny = B.y * x + C.y * y, nz = B.z * x + C.z * y; P.push(c.x + nx * r, c.y + ny * r, c.z + nz * r); N.push(nx, ny, nz); } }, c = new THREE.Vector3(), t = new THREE.Vector3();
+  const L = []; if (ponta) for (const k of [.05, .55, .87]) L.push([0, k, -1]); for (let i = 0; i <= passos; i++) L.push([i / passos, 1, 0]); if (ponta) for (const k of [.87, .55, .05]) L.push([1, k, 1]);
+  for (const [u, k, s] of L) { cur.getPointAt(u, c); cur.getTangentAt(u, t); const r = raio(u); if (s) c.addScaledVector(t, s * r * Math.sqrt(1 - k * k) * .9); anel(c, t, r * k); }
+  for (let i = 0; i < L.length - 1; i++) for (let j = 0; j < lados; j++) { const a = i * lados + j, b = i * lados + (j + 1) % lados; I.push(a, b, a + lados, b, b + lados, a + lados); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); m.add(g, cor, 0, 0, 0, 0, 0, 0, 1, 1, 1, sombra); return m;
+}
+const mistura = (c, d, k) => '#' + new THREE.Color(c).lerp(new THREE.Color(d), k).getHexString();
+/* mão fechada em volta de um cabo. c: centro do cabo; lado: 1 esquerda, -1 direita; eixo do cabo em pé (punho) ou deitado (telha) */
+export function maoPunho(m, pele, x, y, z, k = 1) { m.tp('pele'); const e = mistura(pele, '#7a2f1e', .18), u = mistura(pele, '#fff', .45);
+  membro(m, pele, [[x - .03 * k, y - .045 * k, z - .02 * k], [x - .034 * k, y + .002, z - .006 * k], [x - .028 * k, y + .036 * k, z + .002 * k]], [.026 * k, .034 * k, .027 * k], { achata: .72 }); m.bola(pele, x - .012 * k, y - .005, z - .034 * k, .032 * k, .042 * k, .02 * k, 2);
+  for (let i = 0; i < 3; i++) { const Y = y + (.014 - i * .025) * k; membro(m, pele, [[x - .036 * k, Y, z + .02 * k], [x - .018 * k, Y - .001, z + .049 * k], [x + .016 * k, Y - .002, z + .045 * k], [x + .031 * k, Y - .002, z + .014 * k]], [.0135 * k, .0135 * k, .0125 * k, .0105 * k], { lados: 10, passos: 10 }); m.bola(e, x - .02 * k, Y, z + .049 * k, .0135 * k, .0115 * k, .011 * k); }
+  membro(m, pele, [[x - .036 * k, y + .035 * k, z + .014 * k], [x - .03 * k, y + .042 * k, z + .055 * k], [x - .008 * k, y + .04 * k, z + .083 * k]], [.0135 * k, .0125 * k, .0095 * k], { lados: 10, passos: 10 }); membro(m, pele, [[x - .012 * k, y + .028 * k, z - .03 * k], [x + .02 * k, y + .045 * k, z - .012 * k], [x + .033 * k, y + .047 * k, z + .026 * k]], [.017 * k, .0145 * k, .0105 * k], { lados: 10, passos: 10 }); m.bola(u, x + .041 * k, y + .05 * k, z + .026 * k, .004 * k, .008 * k, .011 * k); }
+export function maoTelha(m, pele, x, y, z, k = 1) { m.tp('pele'); const e = mistura(pele, '#7a2f1e', .18), u = mistura(pele, '#fff', .45);
+  membro(m, pele, [[x + .02 * k, y - .034 * k, z - .062 * k], [x + .008 * k, y - .034 * k, z - .01 * k], [x + .002 * k, y - .03 * k, z + .042 * k]], [.03 * k, .037 * k, .03 * k], { achata: 1.12 });
+  for (let i = 0; i < 4; i++) { const Z = z + (.045 - i * .0265) * k; membro(m, pele, [[x - .012 * k, y - .038 * k, Z], [x - .042 * k, y - .02 * k, Z + .002], [x - .045 * k, y + .012 * k, Z + .003], [x - .03 * k, y + .033 * k, Z + .002]], [.0145 * k, .0135 * k, .0125 * k, .0105 * k], { lados: 10, passos: 10 }); m.bola(e, x - .049 * k, y - .003, Z + .002, .009 * k, .012 * k, .0125 * k); }
+  membro(m, pele, [[x + .03 * k, y - .03 * k, z - .03 * k], [x + .046 * k, y - .002, z - .004 * k], [x + .041 * k, y + .026 * k, z + .03 * k]], [.018 * k, .015 * k, .011 * k], { lados: 10, passos: 10 }); m.bola(u, x + .047 * k, y + .029 * k, z + .031 * k, .004 * k, .008 * k, .011 * k); }
+export { mistura };
